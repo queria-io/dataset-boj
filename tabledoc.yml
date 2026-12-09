@@ -1,10 +1,17 @@
 $schema: https://tabledoc.queria.io/schemas/dataset/v1.json
 name: boj
-title: 日本銀行 時系列統計
-description: |-
-  日本銀行の時系列統計データ検索サイトの全ての統計です。金利、マーケット、決済、預金・マネー・貸出、金融機関バランスシート、資金循環、短観、物価、財政、国際収支・BIS 関連の DB を、DB の一覧（databases）・系列の一覧（series）・値（observations）の 3 つのテーブルにしています。
+title:
+  ja: 日本銀行 時系列統計
+  en: Bank of Japan Time-Series Data
+description:
+  ja: |-
+    日本銀行の時系列統計データ検索サイトの全ての統計です。金利、マーケット、決済、預金・マネー・貸出、金融機関バランスシート、資金循環、短観、物価、財政、国際収支・BIS 関連の DB を、DB の一覧（databases）・系列の一覧（series）・値（observations）の 3 つのテーブルにしています。
 
-  このサービスは、日本銀行時系列統計データ検索サイトの API 機能を使用しています。サービスの内容は日本銀行によって保証されたものではありません。
+    このサービスは、日本銀行時系列統計データ検索サイトの API 機能を使用しています。サービスの内容は日本銀行によって保証されたものではありません。
+  en: |-
+    All statistics on the Bank of Japan Time-Series Data Search site. The databases cover interest rates, markets, payment and settlement, deposits, money, and loans, balance sheets of financial institutions, flow of funds, the Tankan survey, prices, public finance, and balance of payments and BIS-related statistics. They are provided as three tables: the list of databases (databases), the list of series (series), and the values (observations).
+
+    This service uses the API function of the Bank of Japan Time-Series Data Search site. The content of the service is not guaranteed by the Bank of Japan.
 image: cover.png
 topics:
   - 日本銀行

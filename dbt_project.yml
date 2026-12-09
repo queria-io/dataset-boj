@@ -11,6 +11,9 @@ clean-targets:
   - "target"
   - "dbt_packages"
 
+vars:
+  public_names: true
+
 models:
   boj:
     +database: boj

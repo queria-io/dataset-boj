@@ -1,18 +1,28 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: 系列の一覧
-description: |-
-  日本銀行 時系列統計データ検索サイトの全 DB の系列の一覧です。1 行が 1 系列です。値は observations に、db と series_code で結合して読みます。
+title:
+  ja: 系列の一覧
+  en: Series
+description:
+  ja: |-
+    日本銀行 時系列統計データ検索サイトの全 DB の系列の一覧です。1 行が 1 系列です。値は observations にあります。database と series_code で結合して読み込みます。
 
-  - 系列は名称（name）や分類（category）の文字で探します。短観の系列名は「D.I./業況/全規模/全産業/実績」のように、項目・規模・業種などを「/」で区切って並べています
-  - 物価指数は基準年ごとに別の系列です。基準年は category と unit で区別します
-  - 合計と内訳の系列が並んでいます（総平均と類別、総貸出と業種別など）。足し合わせると重複します
-  - 同じ系列が検索サイトの階層の複数の場所に出てくるときは、最初の場所だけを残しています
-primary_key: [db, series_code]
+    - 系列は名称（name）や分類（category）の文字列で検索します。短観の系列名は「D.I./業況/全規模/全産業/実績」のように、項目・規模・業種などを「/」で区切っています
+    - 物価指数は基準年ごとに別の系列です。基準年は category と unit で区別します
+    - 合計の系列と内訳の系列が両方含まれています（総平均と類別、総貸出と業種別など）。合算すると重複します
+    - 同じ系列が検索サイトの階層の複数の場所に出てくるときは、最初の場所の 1 行だけを残しています
+  en: |-
+    A list of the series in every database on the Bank of Japan Time-Series Data Search site. Each row is one series. Values are in observations; join on database and series_code.
+
+    - Search for series by the text of name or category. Tankan series names list the item, enterprise size, and industry separated by "/", as in "D.I./業況/全規模/全産業/実績"
+    - Price indexes have a separate series for each base year. Distinguish base years by category and unit
+    - Both total series and component series are included (overall average and its groups, total lending and lending by industry, and so on), so summing them double counts
+    - When the same series appears in several places in the site's hierarchy, only the first occurrence is kept
+primary_key: [database, series_code]
 sources: [stat-search]
 columns:
-  - name: db
+  - name: database
     title: DB 名
-    description: databases の db と同じ
+    description: databases の database と同じ
     dimension: categorical
   - name: series_code
     title: 系列コード
@@ -51,7 +61,7 @@ columns:
     description: 期の書き方は observations の period と同じ
   - name: end_period
     title: 収録終了期
-  - name: last_update
+  - name: last_update_date
     title: 最終更新日
   - name: notes
     title: 備考

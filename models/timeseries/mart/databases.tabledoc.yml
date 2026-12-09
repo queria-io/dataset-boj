@@ -1,13 +1,18 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: DB の一覧
-description: |-
-  日本銀行 時系列統計データ検索サイトの DB（統計のまとまり）の一覧です。1 行が 1 DB です。series と observations の db 列と結合します。
-primary_key: [db]
+title:
+  ja: DB の一覧
+  en: Databases
+description:
+  ja: |-
+    日本銀行 時系列統計データ検索サイトの DB（統計のまとまり）の一覧です。1 行が 1 DB です。series と observations の database 列と結合できます。
+  en: |-
+    A list of the databases (groups of statistics) on the Bank of Japan Time-Series Data Search site. Each row is one database. Join it to series and observations on the database column.
+primary_key: [database]
 sources:
   - id: api_manual
     url: https://www.stat-search.boj.or.jp/info/api_manual.pdf
 columns:
-  - name: db
+  - name: database
     title: DB 名
     description: CO（短観）、PR01（企業物価指数）、FF（資金循環）など
     dimension: categorical

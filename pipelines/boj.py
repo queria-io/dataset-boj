@@ -165,7 +165,8 @@ def authorize(con) -> None:
 
 
 def previous_versions():
-    """公開中のバージョンを開く。FDL_WORKING が無い (PR のビルド確認) か、表がまだ無ければ None。"""
+    """公開中のバージョンを開く。FDL_WORKING が無い (PR のビルド確認) か、表がまだ無いか、
+    表の列がこのコードの読む列と違えば None。"""
     working = os.environ.get("FDL_WORKING")
     if not working:
         return None
@@ -176,9 +177,12 @@ def previous_versions():
     authorize(con)
     con.execute(f"ATTACH 'ducklake:{working.replace(chr(39), chr(39) * 2)}' AS previous (READ_ONLY, META_TYPE 'sqlite')")
     try:
-        con.sql("select 1 from previous.timeseries.series, previous.timeseries.observations limit 1")
-    except duckdb.CatalogException as error:
-        logger.info(f"  公開中の表が無いので全系列を取る: {error}")
+        con.sql(
+            "select s.database, s.last_update_date, o.database from previous.timeseries.series s,"
+            " previous.timeseries.observations o limit 1"
+        )
+    except (duckdb.CatalogException, duckdb.BinderException) as error:
+        logger.info(f"  公開中の表が無いか列が違うので全系列を取る: {error}")
         con.close()
         return None
     return con
@@ -199,7 +203,7 @@ def to_fetch(series: list[dict], previous: dict[str, str], latest: str) -> list[
 def previous_latest(con) -> str:
     """前回のバージョンの全 DB で最も新しい最終更新日 (YYYYMMDD)。"""
     authorize(con)
-    return con.execute("select strftime(max(last_update), '%Y%m%d') from previous.timeseries.series").fetchone()[0] or ""
+    return con.execute("select strftime(max(last_update_date), '%Y%m%d') from previous.timeseries.series").fetchone()[0] or ""
 
 
 def download(db: str, out_dir: Path, con, latest: str = "") -> None:
@@ -215,7 +219,7 @@ def download(db: str, out_dir: Path, con, latest: str = "") -> None:
         authorize(con)
         previous = dict(
             con.execute(
-                "select series_code, strftime(last_update, '%Y%m%d') from previous.timeseries.series where db = ?",
+                "select series_code, strftime(last_update_date, '%Y%m%d') from previous.timeseries.series where database = ?",
                 [db],
             ).fetchall()
         )
@@ -247,7 +251,7 @@ def download(db: str, out_dir: Path, con, latest: str = "") -> None:
             f"""copy (
                 select series_code, period, value
                 from previous.timeseries.observations
-                where db = $db and series_code in (select unnest($codes))
+                where database = $db and series_code in (select unnest($codes))
             ) to '{str(kept).replace(chr(39), chr(39) * 2)}' (header, compression gzip)""",
             {"db": db, "codes": keep},
         )

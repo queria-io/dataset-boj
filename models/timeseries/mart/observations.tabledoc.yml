@@ -1,11 +1,20 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: 値
-description: |-
-  日本銀行 時系列統計データ検索サイトの全 DB の値です。1 行が 1 系列の 1 期です。系列名称や単位は series に、database と series_code で結合して引きます。
+title:
+  ja: 値
+  en: Observations
+description:
+  ja: |-
+    日本銀行 時系列統計データ検索サイトの全 DB の値です。1 行が 1 系列の 1 期です。系列名称や単位は series にあります。database と series_code で結合して取得します。
 
-  - 期（period）の桁は期種で違います。暦年・年度は YYYY（年度は 4 月から翌年 3 月）、半期は YYYYHH（01 が上期）、四半期は YYYYQQ（01〜04）、月次は YYYYMM です
-  - 値の無い期の行はありません
-  - 値は過去に遡って訂正されることがあります
+    - 期（period）の桁数は期種によって異なります。暦年・年度は YYYY（年度は 4 月から翌年 3 月）、半期は YYYYHH（01 が上期）、四半期は YYYYQQ（01〜04）、月次は YYYYMM です
+    - 値の無い期の行はありません
+    - 値は過去に遡って訂正されることがあります
+  en: |-
+    Values of every database on the Bank of Japan Time-Series Data Search site. Each row is one period of one series. Series names and units are in series; join on database and series_code.
+
+    - The format of period depends on the frequency. Calendar years and fiscal years use YYYY (a fiscal year runs from April to the following March), half-years use YYYYHH (01 is the first half), quarters use YYYYQQ (01 to 04), and months use YYYYMM
+    - Periods without a value have no row
+    - Values may be revised retroactively
 primary_key: [database, series_code, period]
 sources: [stat-search]
 columns:

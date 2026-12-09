@@ -1,7 +1,12 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: DB の一覧
-description: |-
-  日本銀行 時系列統計データ検索サイトの DB（統計のまとまり）の一覧です。1 行が 1 DB です。series と observations の database 列と結合します。
+title:
+  ja: DB の一覧
+  en: Databases
+description:
+  ja: |-
+    日本銀行 時系列統計データ検索サイトの DB（統計のまとまり）の一覧です。1 行が 1 DB です。series と observations の database 列と結合できます。
+  en: |-
+    A list of the databases (groups of statistics) on the Bank of Japan Time-Series Data Search site. Each row is one database. Join it to series and observations on the database column.
 primary_key: [database]
 sources:
   - id: api_manual

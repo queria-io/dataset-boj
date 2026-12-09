@@ -2,4 +2,4 @@
 
 select *
 from {{ ref('stg_series') }}
-order by db, layer1, layer2, layer3, layer4, layer5, series_code
+order by database, layer1, layer2, layer3, layer4, layer5, series_code

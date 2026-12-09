@@ -1,15 +1,15 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
 title: 値
 description: |-
-  日本銀行 時系列統計データ検索サイトの全 DB の値です。1 行が 1 系列の 1 期です。系列名称や単位は series に、db と series_code で結合して引きます。
+  日本銀行 時系列統計データ検索サイトの全 DB の値です。1 行が 1 系列の 1 期です。系列名称や単位は series に、database と series_code で結合して引きます。
 
   - 期（period）の桁は期種で違います。暦年・年度は YYYY（年度は 4 月から翌年 3 月）、半期は YYYYHH（01 が上期）、四半期は YYYYQQ（01〜04）、月次は YYYYMM です
   - 値の無い期の行はありません
   - 値は過去に遡って訂正されることがあります
-primary_key: [db, series_code, period]
+primary_key: [database, series_code, period]
 sources: [stat-search]
 columns:
-  - name: db
+  - name: database
     title: DB 名
     dimension: categorical
   - name: series_code

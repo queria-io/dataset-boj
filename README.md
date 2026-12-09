@@ -6,7 +6,7 @@
 | --- | --- |
 | `timeseries.databases` | DB の一覧。1 行が 1 DB（CO＝短観、PR01＝企業物価指数、FF＝資金循環など） |
 | `timeseries.series` | 系列の一覧。1 行が 1 系列。系列名称・単位・期種・分類・検索サイトでの並び順（`layer1`〜`layer5`） |
-| `timeseries.observations` | 値。1 行が 1 系列の 1 期。`db` と `series_code` で `series` と結合します |
+| `timeseries.observations` | 値。1 行が 1 系列の 1 期。`database` と `series_code` で `series` と結合します |
 
 ## 出典と利用条件
 
@@ -22,7 +22,7 @@
 ```sql
 SELECT period, value
 FROM boj.timeseries.observations
-WHERE db = 'CO' AND series_code = 'TK99F0000601GCQ00000'
+WHERE database = 'CO' AND series_code = 'TK99F0000601GCQ00000'
 ORDER BY period;
 ```
 
@@ -31,7 +31,7 @@ ORDER BY period;
 ```sql
 SELECT series_code, name, unit
 FROM boj.timeseries.series
-WHERE db = 'PR01' AND category LIKE '企業物価指数 2020年基準%' AND name LIKE '%総平均%';
+WHERE database = 'PR01' AND category LIKE '企業物価指数 2020年基準%' AND name LIKE '%総平均%';
 ```
 
 ## 収録範囲の注意

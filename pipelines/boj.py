@@ -199,7 +199,7 @@ def to_fetch(series: list[dict], previous: dict[str, str], latest: str) -> list[
 def previous_latest(con) -> str:
     """前回のバージョンの全 DB で最も新しい最終更新日 (YYYYMMDD)。"""
     authorize(con)
-    return con.execute("select strftime(max(last_update), '%Y%m%d') from previous.timeseries.series").fetchone()[0] or ""
+    return con.execute("select strftime(max(last_update_date), '%Y%m%d') from previous.timeseries.series").fetchone()[0] or ""
 
 
 def download(db: str, out_dir: Path, con, latest: str = "") -> None:
@@ -215,7 +215,7 @@ def download(db: str, out_dir: Path, con, latest: str = "") -> None:
         authorize(con)
         previous = dict(
             con.execute(
-                "select series_code, strftime(last_update, '%Y%m%d') from previous.timeseries.series where db = ?",
+                "select series_code, strftime(last_update_date, '%Y%m%d') from previous.timeseries.series where database = ?",
                 [db],
             ).fetchall()
         )
@@ -247,7 +247,7 @@ def download(db: str, out_dir: Path, con, latest: str = "") -> None:
             f"""copy (
                 select series_code, period, value
                 from previous.timeseries.observations
-                where db = $db and series_code in (select unnest($codes))
+                where database = $db and series_code in (select unnest($codes))
             ) to '{str(kept).replace(chr(39), chr(39) * 2)}' (header, compression gzip)""",
             {"db": db, "codes": keep},
         )

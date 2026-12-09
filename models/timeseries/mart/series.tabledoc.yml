@@ -1,18 +1,18 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
 title: 系列の一覧
 description: |-
-  日本銀行 時系列統計データ検索サイトの全 DB の系列の一覧です。1 行が 1 系列です。値は observations に、db と series_code で結合して読みます。
+  日本銀行 時系列統計データ検索サイトの全 DB の系列の一覧です。1 行が 1 系列です。値は observations に、database と series_code で結合して読みます。
 
   - 系列は名称（name）や分類（category）の文字で探します。短観の系列名は「D.I./業況/全規模/全産業/実績」のように、項目・規模・業種などを「/」で区切って並べています
   - 物価指数は基準年ごとに別の系列です。基準年は category と unit で区別します
   - 合計と内訳の系列が並んでいます（総平均と類別、総貸出と業種別など）。足し合わせると重複します
   - 同じ系列が検索サイトの階層の複数の場所に出てくるときは、最初の場所だけを残しています
-primary_key: [db, series_code]
+primary_key: [database, series_code]
 sources: [stat-search]
 columns:
-  - name: db
+  - name: database
     title: DB 名
-    description: databases の db と同じ
+    description: databases の database と同じ
     dimension: categorical
   - name: series_code
     title: 系列コード
@@ -51,7 +51,7 @@ columns:
     description: 期の書き方は observations の period と同じ
   - name: end_period
     title: 収録終了期
-  - name: last_update
+  - name: last_update_date
     title: 最終更新日
   - name: notes
     title: 備考

@@ -35,5 +35,3 @@ columns:
   - name: value
     title: 値
     description: 単位は series の unit
-metrics:
-  - {name: value, expr: value}

@@ -19,19 +19,37 @@ primary_key: [database, series_code, period]
 sources: [stat-search]
 columns:
   - name: database
-    title: DB 名
+    title:
+      ja: DB 名
+      en: DB name
     dimension: categorical
   - name: series_code
-    title: 系列コード
+    title:
+      ja: 系列コード
+      en: Series code
   - name: frequency
-    title: 期種
-    description: series の frequency と同じ
+    title:
+      ja: 期種
+      en: Model
+    description:
+      ja: series の frequency と同じ
+      en: Same as frequency in series
     dimension: categorical
   - name: period
-    title: 期
+    title:
+      ja: 期
+      en: Period
   - name: year
-    title: 年
-    description: period の先頭 4 桁。年度の系列では年度
+    title:
+      ja: 年
+      en: Year
+    description:
+      ja: period の先頭 4 桁。年度の系列では年度
+      en: First 4 digits of period. The fiscal year for fiscal-year series
   - name: value
-    title: 値
-    description: 単位は series の unit
+    title:
+      ja: 値
+      en: Value
+    description:
+      ja: 単位は series の unit
+      en: The unit is unit in series

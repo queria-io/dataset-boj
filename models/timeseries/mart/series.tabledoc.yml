@@ -21,50 +21,102 @@ primary_key: [database, series_code]
 sources: [stat-search]
 columns:
   - name: database
-    title: DB 名
-    description: databases の database と同じ
+    title:
+      ja: DB 名
+      en: DB name
+    description:
+      ja: databases の database と同じ
+      en: Same as database of databases
     dimension: categorical
   - name: series_code
-    title: 系列コード
-    description: 日本銀行の系列コード。検索サイトのデータコードから先頭の「DB 名'」を除いたもの
+    title:
+      ja: 系列コード
+      en: Series code
+    description:
+      ja: 日本銀行の系列コード。検索サイトのデータコードから先頭の「DB 名'」を除いたもの
+      en: Bank of Japan series code. The data code of the search site with the leading "DB name'" removed
   - name: name
-    title: 系列名称
+    title:
+      ja: 系列名称
+      en: Series name
   - name: name_en
-    title: 系列名称（英語）
+    title:
+      ja: 系列名称（英語）
+      en: Series name (English)
   - name: unit
-    title: 単位
+    title:
+      ja: 単位
+      en: Unit
   - name: unit_en
-    title: 単位（英語）
+    title:
+      ja: 単位（英語）
+      en: Unit (English)
   - name: frequency
-    title: 期種
-    description: DAILY（日次）・WEEKLY(…)（週次）・MONTHLY（月次）・QUARTERLY（四半期）・SEMIANNUAL（暦年半期）・SEMIANNUAL(SEP)（年度半期）・ANNUAL（暦年）・ANNUAL(MAR)（年度）
+    title:
+      ja: 期種
+      en: Model
+    description:
+      ja: DAILY（日次）・WEEKLY(…)（週次）・MONTHLY（月次）・QUARTERLY（四半期）・SEMIANNUAL（暦年半期）・SEMIANNUAL(SEP)（年度半期）・ANNUAL（暦年）・ANNUAL(MAR)（年度）
+      en: DAILY (daily), WEEKLY(…) (weekly), MONTHLY (monthly), QUARTERLY (quarterly), SEMIANNUAL (calendar half-year), SEMIANNUAL(SEP) (fiscal half-year), ANNUAL (calendar year), ANNUAL(MAR) (fiscal year)
     dimension: categorical
   - name: category
-    title: 分類
-    description: 検索サイトでの分類。基準年や指数の種類が入ります
+    title:
+      ja: 分類
+      en: Classification
+    description:
+      ja: 検索サイトでの分類。基準年や指数の種類が入ります
+      en: Category on the search site. Contains the base year and type of index
     dimension: categorical
   - name: category_en
-    title: 分類（英語）
+    title:
+      ja: 分類（英語）
+      en: Classification (English)
   - name: layer1
-    title: 階層 1
-    description: 検索サイトでの並び順。layer1〜layer5 の順に並べると、検索サイトの表示順になります
+    title:
+      ja: 階層 1
+      en: Level 1
+    description:
+      ja: 検索サイトでの並び順。layer1〜layer5 の順に並べると、検索サイトの表示順になります
+      en: Display order on the search site. Sorting by layer1 to layer5 gives the display order of the search site
   - name: layer2
-    title: 階層 2
+    title:
+      ja: 階層 2
+      en: Level 2
   - name: layer3
-    title: 階層 3
+    title:
+      ja: 階層 3
+      en: Level 3
   - name: layer4
-    title: 階層 4
+    title:
+      ja: 階層 4
+      en: Level 4
   - name: layer5
-    title: 階層 5
+    title:
+      ja: 階層 5
+      en: Level 5
   - name: start_period
-    title: 収録開始期
-    description: 期の書き方は observations の period と同じ
+    title:
+      ja: 収録開始期
+      en: First period covered
+    description:
+      ja: 期の書き方は observations の period と同じ
+      en: Period notation is the same as period in observations
   - name: end_period
-    title: 収録終了期
+    title:
+      ja: 収録終了期
+      en: Last period covered
   - name: last_update_date
-    title: 最終更新日
+    title:
+      ja: 最終更新日
+      en: Last update date
   - name: notes
-    title: 備考
-    description: 品目数やウエイトなど
+    title:
+      ja: 備考
+      en: Remarks
+    description:
+      ja: 品目数やウエイトなど
+      en: Number of items, weights, etc.
   - name: notes_en
-    title: 備考（英語）
+    title:
+      ja: 備考（英語）
+      en: Remarks (English)

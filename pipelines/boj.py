@@ -10,7 +10,8 @@ API の仕様: https://www.stat-search.boj.or.jp/info/api_manual.pdf
 そこで値は差分だけを取る。メタデータ (DB ごとに 1 リクエスト) は毎回取り、公開中の
 バージョン (FDL_WORKING) の系列の最終更新日と比べて、変わった系列の値だけを取り直す。
 変わっていない系列の値は公開中のバージョンから写す。公開中のバージョンに値が 1 行も無い系列は
-写せないので取り直すが、検索サイトに負荷をかけないよう 1 回の実行で BACKFILL_SERIES 件までにし、
+写せないので、まず前のバージョン (EARLIER_VERSIONS 個まで遡る) に、最終更新日が今と同じ値があれば
+そこから写す。どのバージョンにも無い系列は取り直すが、検索サイトに負荷をかけないよう 1 回の実行で BACKFILL_SERIES 件 (既定は 0) までにし、
 残りは次の実行に回す。この取り直しは日本時間の 23 時から 6 時までに始まった実行だけが行う。
 公開中のバージョンに表が無いときは全系列を取る。
 """
@@ -32,7 +33,10 @@ BASE = "https://www.stat-search.boj.or.jp/api/v1"
 BATCH = 250
 INTERVAL_SEC = 1.0
 # 公開中のバージョンに値の無い系列を、1 回の実行で取り直す件数の上限 (全 DB の合計)。250 件で 1 リクエスト
-BACKFILL_SERIES = int(os.environ.get("BOJ_BACKFILL_SERIES", "10000"))
+# 既定は 0 (取り直さない)。前のバージョンから写せなかった系列を取り直すときに、環境変数で件数を渡す
+BACKFILL_SERIES = int(os.environ.get("BOJ_BACKFILL_SERIES", "0"))
+# 公開中のバージョンに値の無い系列を探しに、遡る前のバージョンの数
+EARLIER_VERSIONS = 8
 JST = datetime.timezone(datetime.timedelta(hours=9))
 
 
@@ -251,6 +255,91 @@ def previous_versions():
     return con
 
 
+def earlier_versions(con) -> list[str]:
+    """公開中のバージョンより前のバージョンを、新しい順に EARLIER_VERSIONS 個まで con に ATTACH し、
+    その名前を返す。保持期間を過ぎたバージョンと、表の列が違うバージョンは飛ばす。
+    読めないときは空のリストを返す (値の無い系列は取り直しに回る)。"""
+    import duckdb
+
+    remote = os.environ.get("FDL_REMOTE")
+    if not con or not remote:
+        return []
+    names = []
+    try:
+        from fdl import layout, repo
+        from fdl.stores import open_store
+
+        store = open_store(remote)
+        root = store.url.rstrip("/") + "/"
+        data = repo.data_url(store)
+        versions = repo.log(store)
+        next(versions, None)  # 公開中のバージョン
+        for version in versions:
+            if len(names) == EARLIER_VERSIONS:
+                break
+            if repo.is_expired(store, version.id):
+                continue
+            name = f"earlier_{len(names)}"
+            authorize(con)
+            con.execute(
+                f"ATTACH 'ducklake:{root}{layout.version_metadata(version)}' AS {name}"
+                f" (DATA_PATH '{data}', OVERRIDE_DATA_PATH true, READ_ONLY)"
+            )
+            try:
+                con.sql(
+                    f"select s.database, s.last_update_date, o.database from {name}.timeseries.series s,"
+                    f" {name}.timeseries.observations o limit 1"
+                )
+            except (duckdb.CatalogException, duckdb.BinderException):
+                con.execute(f"DETACH {name}")
+                continue
+            names.append(name)
+    except Exception as error:  # noqa: BLE001 前のバージョンが読めなくても、取り直しで続ける
+        logger.warning(f"  前のバージョンを読めない: {error}")
+    logger.info(f"  前のバージョン: {len(names)} 個")
+    return names
+
+
+def restore(
+    db: str, out_dir: Path, con, missing: list[dict], earlier: list[str]
+) -> tuple[set[str], int]:
+    """missing の系列の値を、前のバージョン (新しい順) から out_dir/observations_earlier_<n>.csv.gz に写す。
+    写すのは、そのバージョンに値があり、最終更新日が今と同じ系列だけ。返すのは (写した系列コード, 行数)。"""
+    wanted = {s["series_code"]: s["last_update"] for s in missing}
+    restored: set[str] = set()
+    rows = 0
+    for n, name in enumerate(earlier):
+        if not wanted:
+            break
+        authorize(con)
+        held = dict(
+            con.execute(
+                f"""select s.series_code, strftime(s.last_update_date, '%Y%m%d')
+                from {name}.timeseries.series s
+                where s.database = $db and s.series_code in (
+                    select series_code from {name}.timeseries.observations where database = $db
+                )""",
+                {"db": db},
+            ).fetchall()
+        )
+        codes = [code for code, updated in wanted.items() if held.get(code) == updated]
+        if not codes:
+            continue
+        path = out_dir / f"observations_earlier_{n}.csv.gz"
+        rows += con.execute(
+            f"""copy (
+                select series_code, period, value
+                from {name}.timeseries.observations
+                where database = $db and series_code in (select unnest($codes))
+            ) to '{str(path).replace(chr(39), chr(39) * 2)}' (header, compression gzip)""",
+            {"db": db, "codes": codes},
+        ).fetchone()[0]
+        restored.update(codes)
+        for code in codes:
+            del wanted[code]
+    return restored, rows
+
+
 def to_fetch(series: list[dict], previous: dict[str, str], latest: str) -> list[dict]:
     """値を取り直す系列。新しい系列と最終更新日が変わった系列に加えて、最終更新日が latest
     (前回のバージョンの全 DB で最も新しい最終更新日) 以降の系列も取り直す。最終更新日は日付
@@ -276,11 +365,24 @@ def previous_latest(con) -> str:
 
 
 def download(
-    db: str, out_dir: Path, con, latest: str = "", backfill: int = 0
+    db: str,
+    out_dir: Path,
+    con,
+    latest: str = "",
+    backfill: int = 0,
+    earlier: list[str] | None = None,
 ) -> tuple[int, int]:
     """DB の系列と値を out_dir に書く。返すのは (書いた値の行数, 値が無くて取り直した系列の数)。
-    backfill は、公開中のバージョンに値の無い系列をこの DB で取り直してよい件数。"""
+    backfill は、公開中のバージョンに値の無い系列をこの DB で取り直してよい件数。
+    earlier は earlier_versions() が返した前のバージョンの名前。"""
     out_dir.mkdir(parents=True, exist_ok=True)
+    # 前のバージョンから写した値のファイル。写す系列が無くても見出しだけのファイルを 1 つ書く
+    for old in out_dir.glob("observations_earlier*.csv.gz"):
+        old.unlink()
+    with gzip.open(out_dir / "observations_earlier.csv.gz", "wt", newline="") as f:
+        csv.writer(f).writerow(["series_code", "period", "value"])
+    restored: set[str] = set()
+    restored_rows = 0
     series = fetch_series(db)
     with open(out_dir / "series.csv", "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=SERIES_FIELDS)
@@ -312,6 +414,9 @@ def download(
             for s in series
             if s["series_code"] not in changed and s["series_code"] not in published
         ]
+        restored, restored_rows = restore(db, out_dir, con, missing, earlier or [])
+        missing = [s for s in missing if s["series_code"] not in restored]
+        logger.info(f"  {db}: {len(restored)} series copied from earlier versions")
         refetch = missing[:backfill]
         fetch = fetch + refetch
         logger.info(
@@ -339,7 +444,11 @@ def download(
     # 取り直さなかった系列の値は公開中のバージョンから写す。写す系列が無くても見出しだけのファイルを書く
     kept = out_dir / "observations_previous.csv.gz"
     fetched = {s["series_code"] for s in fetch}
-    keep = [s["series_code"] for s in series if s["series_code"] not in fetched]
+    keep = [
+        s["series_code"]
+        for s in series
+        if s["series_code"] not in fetched and s["series_code"] not in restored
+    ]
     if con and keep:
         authorize(con)
         copied = con.execute(
@@ -355,7 +464,7 @@ def download(
     else:
         with gzip.open(kept, "wt", newline="") as f:
             csv.writer(f).writerow(["series_code", "period", "value"])
-    return count, len(refetch)
+    return count + restored_rows, len(refetch)
 
 
 def write_counts(out: Path, counts: dict[str, int]) -> None:

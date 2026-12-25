@@ -31,10 +31,11 @@ def fetch():
         latest = boj.previous_latest(con) if con else ""
         backfill = boj.backfill_budget(datetime.datetime.now(datetime.UTC))
         counts = {}
+        earlier = boj.earlier_versions(con)
         for db, name, _ in boj.DATABASES:
             logger.info(f"boj: {db} {name}")
             counts[db], refetched = boj.download(
-                db, Path("data") / db.lower(), con, latest, backfill
+                db, Path("data") / db.lower(), con, latest, backfill, earlier
             )
             backfill -= refetched
         boj.write_counts(Path("data/observation_counts.csv"), counts)

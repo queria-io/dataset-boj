@@ -33,7 +33,8 @@ BASE = "https://www.stat-search.boj.or.jp/api/v1"
 BATCH = 250
 INTERVAL_SEC = 1.0
 # 公開中のバージョンに値の無い系列を、1 回の実行で取り直す件数の上限 (全 DB の合計)。250 件で 1 リクエスト
-BACKFILL_SERIES = int(os.environ.get("BOJ_BACKFILL_SERIES", "10000"))
+# 既定は 0 (取り直さない)。前のバージョンから写せなかった系列を取り直すときに、環境変数で件数を渡す
+BACKFILL_SERIES = int(os.environ.get("BOJ_BACKFILL_SERIES", "0"))
 # 公開中のバージョンに値の無い系列を探しに、遡る前のバージョンの数
 EARLIER_VERSIONS = 8
 JST = datetime.timezone(datetime.timedelta(hours=9))

@@ -9,8 +9,8 @@ API の仕様: https://www.stat-search.boj.or.jp/info/api_manual.pdf
 毎回全系列の値を取り直すと 1,800 リクエスト前後になり、検索サイトに負荷をかける。
 そこで値は差分だけを取る。メタデータ (DB ごとに 1 リクエスト) は毎回取り、公開中の
 バージョン (FDL_WORKING) の系列の最終更新日と比べて、変わった系列の値だけを取り直す。
-変わっていない系列の値は公開中のバージョンから写す。公開中のバージョンに表が無いときは
-全系列を取る。
+変わっていない系列の値は公開中のバージョンから写す。公開中のバージョンに値が 1 行も無い系列は
+写せないので取り直す。公開中のバージョンに表が無いときは全系列を取る。
 """
 
 import csv
@@ -224,6 +224,16 @@ def download(db: str, out_dir: Path, con, latest: str = "") -> None:
             ).fetchall()
         )
     fetch = to_fetch(series, previous, latest) if con else series
+    if con:
+        # 公開中のバージョンに値の無い系列は写せない。値が欠けたバージョンを引き継がないよう取り直す
+        published = {
+            code
+            for (code,) in con.execute(
+                "select distinct series_code from previous.timeseries.observations where database = ?", [db]
+            ).fetchall()
+        }
+        changed = {s["series_code"] for s in fetch}
+        fetch = fetch + [s for s in series if s["series_code"] not in changed and s["series_code"] not in published]
     logger.info(f"  {db}: {len(series)} series, {len(fetch)} to fetch")
 
     by_frequency: dict[str, list[str]] = {}

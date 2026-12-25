@@ -13,16 +13,28 @@ sources:
     url: https://www.stat-search.boj.or.jp/info/api_manual.pdf
 columns:
   - name: database
-    title: DB 名
-    description: CO（短観）、PR01（企業物価指数）、FF（資金循環）など
+    title:
+      ja: DB 名
+      en: DB name
+    description:
+      ja: CO（短観）、PR01（企業物価指数）、FF（資金循環）など
+      en: CO (Tankan), PR01 (Corporate Goods Price Index), FF (Flow of Funds), etc.
     dimension: categorical
   - name: name
-    title: DB 名称
+    title:
+      ja: DB 名称
+      en: DB name
   - name: field
-    title: 統計分野
-    description: 金利（預金・貸出関連）、マーケット関連、物価、短観など
+    title:
+      ja: 統計分野
+      en: Statistical field
+    description:
+      ja: 金利（預金・貸出関連）、マーケット関連、物価、短観など
+      en: Interest rates (deposit and lending related), market related, prices, Tankan, etc.
     dimension: categorical
   - name: series_count
-    title: 系列の数
+    title:
+      ja: 系列の数
+      en: Number of series
 metrics:
   - {name: series_count, agg: sum, expr: series_count}

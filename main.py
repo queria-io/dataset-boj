@@ -4,6 +4,7 @@
 2. dbt: dbt ビルド
 """
 
+import datetime
 import logging
 from pathlib import Path
 
@@ -28,9 +29,15 @@ def fetch():
     con = boj.previous_versions()
     try:
         latest = boj.previous_latest(con) if con else ""
+        backfill = boj.backfill_budget(datetime.datetime.now(datetime.UTC))
+        counts = {}
         for db, name, _ in boj.DATABASES:
             logger.info(f"boj: {db} {name}")
-            boj.download(db, Path("data") / db.lower(), con, latest)
+            counts[db], refetched = boj.download(
+                db, Path("data") / db.lower(), con, latest, backfill
+            )
+            backfill -= refetched
+        boj.write_counts(Path("data/observation_counts.csv"), counts)
     finally:
         if con:
             con.close()

@@ -10,10 +10,13 @@ API の仕様: https://www.stat-search.boj.or.jp/info/api_manual.pdf
 そこで値は差分だけを取る。メタデータ (DB ごとに 1 リクエスト) は毎回取り、公開中の
 バージョン (FDL_WORKING) の系列の最終更新日と比べて、変わった系列の値だけを取り直す。
 変わっていない系列の値は公開中のバージョンから写す。公開中のバージョンに値が 1 行も無い系列は
-写せないので取り直す。公開中のバージョンに表が無いときは全系列を取る。
+写せないので取り直すが、検索サイトに負荷をかけないよう 1 回の実行で BACKFILL_SERIES 件までにし、
+残りは次の実行に回す。この取り直しは日本時間の 23 時から 6 時までに始まった実行だけが行う。
+公開中のバージョンに表が無いときは全系列を取る。
 """
 
 import csv
+import datetime
 import gzip
 import json
 import logging
@@ -28,10 +31,25 @@ logger = logging.getLogger("pipelines")
 BASE = "https://www.stat-search.boj.or.jp/api/v1"
 BATCH = 250
 INTERVAL_SEC = 1.0
+# 公開中のバージョンに値の無い系列を、1 回の実行で取り直す件数の上限 (全 DB の合計)。250 件で 1 リクエスト
+BACKFILL_SERIES = int(os.environ.get("BOJ_BACKFILL_SERIES", "10000"))
+JST = datetime.timezone(datetime.timedelta(hours=9))
+
+
+def backfill_budget(now: datetime.datetime) -> int:
+    """この実行で、値の無い系列を取り直してよい件数。日本時間の 23 時から 6 時までに始まった実行は
+    BACKFILL_SERIES、それ以外 (main への push で日中に動く実行、遅れて始まった定期実行) は 0。"""
+    hour = now.astimezone(JST).hour
+    return BACKFILL_SERIES if hour >= 23 or hour < 6 else 0
+
 
 # 検索サイトの全 DB。DB 名・DB 名称・統計分野は API マニュアルの「DB 名」の表のとおり
 DATABASES = [
-    ("IR01", "基準割引率および基準貸付利率（従来「公定歩合」として掲載されていたもの）の推移", "金利（預金・貸出関連）"),
+    (
+        "IR01",
+        "基準割引率および基準貸付利率（従来「公定歩合」として掲載されていたもの）の推移",
+        "金利（預金・貸出関連）",
+    ),
     ("IR02", "預金種類別店頭表示金利の平均年利率等", "金利（預金・貸出関連）"),
     ("IR03", "定期預金の預入期間別平均金利", "金利（預金・貸出関連）"),
     ("IR04", "貸出約定平均金利", "金利（預金・貸出関連）"),
@@ -78,22 +96,55 @@ DATABASES = [
     ("PF01", "財政資金収支", "財政関連"),
     ("PF02", "政府債務", "財政関連"),
     ("BP01", "国際収支統計", "国際収支・BIS関連"),
-    ("BIS", "BIS国際資金取引統計および国際与信統計の日本分集計結果", "国際収支・BIS関連"),
+    (
+        "BIS",
+        "BIS国際資金取引統計および国際与信統計の日本分集計結果",
+        "国際収支・BIS関連",
+    ),
     ("DER", "デリバティブ取引に関する定例市場報告", "国際収支・BIS関連"),
     ("OT", "その他", "その他"),
 ]
 
 
 SERIES_FIELDS = [
-    "series_code", "name", "name_en", "unit", "unit_en", "frequency",
-    "category", "category_en", "layer1", "layer2", "layer3", "layer4", "layer5",
-    "start_period", "end_period", "last_update", "notes", "notes_en",
+    "series_code",
+    "name",
+    "name_en",
+    "unit",
+    "unit_en",
+    "frequency",
+    "category",
+    "category_en",
+    "layer1",
+    "layer2",
+    "layer3",
+    "layer4",
+    "layer5",
+    "start_period",
+    "end_period",
+    "last_update",
+    "notes",
+    "notes_en",
 ]
 SERIES_KEYS = [
-    "SERIES_CODE", "NAME_OF_TIME_SERIES_J", "NAME_OF_TIME_SERIES", "UNIT_J", "UNIT",
-    "FREQUENCY", "CATEGORY_J", "CATEGORY", "LAYER1", "LAYER2", "LAYER3", "LAYER4",
-    "LAYER5", "START_OF_THE_TIME_SERIES", "END_OF_THE_TIME_SERIES", "LAST_UPDATE",
-    "NOTES_J", "NOTES",
+    "SERIES_CODE",
+    "NAME_OF_TIME_SERIES_J",
+    "NAME_OF_TIME_SERIES",
+    "UNIT_J",
+    "UNIT",
+    "FREQUENCY",
+    "CATEGORY_J",
+    "CATEGORY",
+    "LAYER1",
+    "LAYER2",
+    "LAYER3",
+    "LAYER4",
+    "LAYER5",
+    "START_OF_THE_TIME_SERIES",
+    "END_OF_THE_TIME_SERIES",
+    "LAST_UPDATE",
+    "NOTES_J",
+    "NOTES",
 ]
 
 
@@ -101,7 +152,9 @@ requests = 0
 
 
 def get(api: str, **params) -> dict:
-    url = f"{BASE}/{api}?" + urllib.parse.urlencode({"format": "json", "lang": "jp", **params})
+    url = f"{BASE}/{api}?" + urllib.parse.urlencode(
+        {"format": "json", "lang": "jp", **params}
+    )
     request = urllib.request.Request(
         url, headers={"Accept-Encoding": "gzip", "User-Agent": "queria-dataset-boj"}
     )
@@ -124,7 +177,9 @@ def get(api: str, **params) -> dict:
         if data.get("STATUS") in (500, 503):
             logger.warning(f"  retry {api} ({data.get('MESSAGE')})")
             continue
-        raise RuntimeError(f"{api} {params}: {data.get('STATUS')} {data.get('MESSAGE')}")
+        raise RuntimeError(
+            f"{api} {params}: {data.get('STATUS')} {data.get('MESSAGE')}"
+        )
     raise RuntimeError(f"{api} {params}: gave up")
 
 
@@ -138,7 +193,9 @@ def fetch_series(db: str) -> list[dict]:
     series = {}
     for r in rows:
         if r["SERIES_CODE"] and r["SERIES_CODE"] not in series:
-            series[r["SERIES_CODE"]] = dict(zip(SERIES_FIELDS, (r.get(k) for k in SERIES_KEYS)))
+            series[r["SERIES_CODE"]] = dict(
+                zip(SERIES_FIELDS, (r.get(k) for k in SERIES_KEYS))
+            )
     return list(series.values())
 
 
@@ -149,7 +206,9 @@ def fetch_values(db: str, codes: list[str]):
         data = get("getDataCode", db=db, code=",".join(codes), startPosition=position)
         for r in data["RESULTSET"]:
             values = r.get("VALUES") or {}
-            for period, value in zip(values.get("SURVEY_DATES", []), values.get("VALUES", [])):
+            for period, value in zip(
+                values.get("SURVEY_DATES", []), values.get("VALUES", [])
+            ):
                 if value is not None:
                     yield r["SERIES_CODE"], period, value
         position = data.get("NEXTPOSITION")
@@ -172,10 +231,14 @@ def previous_versions():
         return None
     import duckdb
 
-    con = duckdb.connect(config={"custom_user_agent": os.environ.get("QUERIA_USER_AGENT", "")})
+    con = duckdb.connect(
+        config={"custom_user_agent": os.environ.get("QUERIA_USER_AGENT", "")}
+    )
     con.execute("INSTALL ducklake; LOAD ducklake; INSTALL httpfs; LOAD httpfs;")
     authorize(con)
-    con.execute(f"ATTACH 'ducklake:{working.replace(chr(39), chr(39) * 2)}' AS previous (READ_ONLY, META_TYPE 'sqlite')")
+    con.execute(
+        f"ATTACH 'ducklake:{working.replace(chr(39), chr(39) * 2)}' AS previous (READ_ONLY, META_TYPE 'sqlite')"
+    )
     try:
         con.sql(
             "select s.database, s.last_update_date, o.database from previous.timeseries.series s,"
@@ -196,17 +259,27 @@ def to_fetch(series: list[dict], previous: dict[str, str], latest: str) -> list[
     return [
         s
         for s in series
-        if previous.get(s["series_code"]) != s["last_update"] or (s["last_update"] or "") >= latest
+        if previous.get(s["series_code"]) != s["last_update"]
+        or (s["last_update"] or "") >= latest
     ]
 
 
 def previous_latest(con) -> str:
     """前回のバージョンの全 DB で最も新しい最終更新日 (YYYYMMDD)。"""
     authorize(con)
-    return con.execute("select strftime(max(last_update_date), '%Y%m%d') from previous.timeseries.series").fetchone()[0] or ""
+    return (
+        con.execute(
+            "select strftime(max(last_update_date), '%Y%m%d') from previous.timeseries.series"
+        ).fetchone()[0]
+        or ""
+    )
 
 
-def download(db: str, out_dir: Path, con, latest: str = "") -> None:
+def download(
+    db: str, out_dir: Path, con, latest: str = "", backfill: int = 0
+) -> tuple[int, int]:
+    """DB の系列と値を out_dir に書く。返すのは (書いた値の行数, 値が無くて取り直した系列の数)。
+    backfill は、公開中のバージョンに値の無い系列をこの DB で取り直してよい件数。"""
     out_dir.mkdir(parents=True, exist_ok=True)
     series = fetch_series(db)
     with open(out_dir / "series.csv", "w", newline="") as f:
@@ -225,15 +298,27 @@ def download(db: str, out_dir: Path, con, latest: str = "") -> None:
         )
     fetch = to_fetch(series, previous, latest) if con else series
     if con:
-        # 公開中のバージョンに値の無い系列は写せない。値が欠けたバージョンを引き継がないよう取り直す
+        # 公開中のバージョンに値の無い系列は写せない。値が欠けたままにならないよう、上限までを取り直す
         published = {
             code
             for (code,) in con.execute(
-                "select distinct series_code from previous.timeseries.observations where database = ?", [db]
+                "select distinct series_code from previous.timeseries.observations where database = ?",
+                [db],
             ).fetchall()
         }
         changed = {s["series_code"] for s in fetch}
-        fetch = fetch + [s for s in series if s["series_code"] not in changed and s["series_code"] not in published]
+        missing = [
+            s
+            for s in series
+            if s["series_code"] not in changed and s["series_code"] not in published
+        ]
+        refetch = missing[:backfill]
+        fetch = fetch + refetch
+        logger.info(
+            f"  {db}: {len(missing)} series without values, {len(refetch)} to fetch again"
+        )
+    else:
+        refetch = []
     logger.info(f"  {db}: {len(series)} series, {len(fetch)} to fetch")
 
     by_frequency: dict[str, list[str]] = {}
@@ -257,18 +342,29 @@ def download(db: str, out_dir: Path, con, latest: str = "") -> None:
     keep = [s["series_code"] for s in series if s["series_code"] not in fetched]
     if con and keep:
         authorize(con)
-        con.execute(
+        copied = con.execute(
             f"""copy (
                 select series_code, period, value
                 from previous.timeseries.observations
                 where database = $db and series_code in (select unnest($codes))
             ) to '{str(kept).replace(chr(39), chr(39) * 2)}' (header, compression gzip)""",
             {"db": db, "codes": keep},
-        )
+        ).fetchone()[0]
+        count += copied
         logger.info(f"  {db}: {len(keep)} series kept from the published version")
     else:
         with gzip.open(kept, "wt", newline="") as f:
             csv.writer(f).writerow(["series_code", "period", "value"])
+    return count, len(refetch)
+
+
+def write_counts(out: Path, counts: dict[str, int]) -> None:
+    """DB ごとに書いた値の行数。ビルド後の表の行数と比べて、読み込みで行が落ちていないかを確かめる
+    (tests/observations_match_written.sql)。"""
+    with open(out, "w", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["db", "rows"])
+        writer.writerows(sorted(counts.items()))
 
 
 def write_databases(out: Path) -> None:

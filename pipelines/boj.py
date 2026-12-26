@@ -11,7 +11,7 @@ API の仕様: https://www.stat-search.boj.or.jp/info/api_manual.pdf
 バージョン (FDL_WORKING) の系列の最終更新日と比べて、変わった系列の値だけを取り直す。
 変わっていない系列の値は公開中のバージョンから写す。公開中のバージョンに値が 1 行も無い系列は
 写せないので、まず前のバージョン (EARLIER_VERSIONS 個まで遡る) に、最終更新日が今と同じ値があれば
-そこから写す。どのバージョンにも無い系列は取り直すが、検索サイトに負荷をかけないよう 1 回の実行で BACKFILL_SERIES 件 (既定は 0) までにし、
+そこから写す。どのバージョンにも無い系列は取り直すが、検索サイトに負荷をかけないよう 1 回の実行で BACKFILL_SERIES 件 (既定は 5,000) までにし、
 残りは次の実行に回す。この取り直しは日本時間の 23 時から 6 時までに始まった実行だけが行う。
 公開中のバージョンに表が無いときは全系列を取る。
 """
@@ -33,8 +33,8 @@ BASE = "https://www.stat-search.boj.or.jp/api/v1"
 BATCH = 250
 INTERVAL_SEC = 1.0
 # 公開中のバージョンに値の無い系列を、1 回の実行で取り直す件数の上限 (全 DB の合計)。250 件で 1 リクエスト
-# 既定は 0 (取り直さない)。前のバージョンから写せなかった系列を取り直すときに、環境変数で件数を渡す
-BACKFILL_SERIES = int(os.environ.get("BOJ_BACKFILL_SERIES", "0"))
+# 既定は 5,000 件 (20 リクエスト)。環境変数で変えられ、0 にすると取り直さない
+BACKFILL_SERIES = int(os.environ.get("BOJ_BACKFILL_SERIES", "5000"))
 # 公開中のバージョンに値の無い系列を探しに、遡る前のバージョンの数
 EARLIER_VERSIONS = 8
 JST = datetime.timezone(datetime.timedelta(hours=9))

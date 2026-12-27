@@ -14,26 +14,47 @@ description:
     This service uses the API function of the Bank of Japan Time-Series Data Search site. The content of the service is not guaranteed by the Bank of Japan.
 image: cover.png
 topics:
-  - 日本銀行
-  - 日銀
-  - 短観
-  - 業況判断
-  - D.I.
-  - 設備投資計画
-  - 企業物価指数
-  - 輸出物価指数
-  - 輸入物価指数
-  - 企業向けサービス価格指数
-  - 物価
-  - 貸出先別貸出金
-  - 業種別貸出
-  - 銀行貸出
-  - 金利
-  - 為替
-  - マネーストック
-  - マネタリーベース
-  - 資金循環
-  - 国際収支
+  ja:
+    - 日本銀行
+    - 日銀
+    - 短観
+    - 業況判断
+    - D.I.
+    - 設備投資計画
+    - 企業物価指数
+    - 輸出物価指数
+    - 輸入物価指数
+    - 企業向けサービス価格指数
+    - 物価
+    - 貸出先別貸出金
+    - 業種別貸出
+    - 銀行貸出
+    - 金利
+    - 為替
+    - マネーストック
+    - マネタリーベース
+    - 資金循環
+    - 国際収支
+  en:
+    - Bank of Japan
+    - Tankan
+    - business conditions
+    - D.I.
+    - fixed investment plans
+    - corporate goods price index
+    - export price index
+    - import price index
+    - services producer price index
+    - prices
+    - loans by borrower
+    - loans by industry
+    - bank lending
+    - interest rates
+    - exchange rates
+    - money stock
+    - monetary base
+    - flow of funds
+    - balance of payments
 language: ja
 
 # 標準の利用許諾は無い。日本銀行ホームページの著作権のルールに従う

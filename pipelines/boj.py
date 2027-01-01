@@ -267,23 +267,16 @@ def earlier_versions(con) -> list[str]:
         return []
     names = []
     try:
-        from fdl import layout, repo
-        from fdl.stores import open_store
+        from shared.scripts.project_catalog import catalogs
+        from shared.scripts.queria_token import token
 
-        store = open_store(remote)
-        root = store.url.rstrip("/") + "/"
-        data = repo.data_url(store)
-        versions = repo.log(store)
-        next(versions, None)  # 公開中のバージョン
-        for version in versions:
-            if len(names) == EARLIER_VERSIONS:
-                break
-            if repo.is_expired(store, version.id):
-                continue
+        versions = catalogs("boj", token=lambda: token() or "")
+        next(versions, None)
+        for catalog, data in versions:
             name = f"earlier_{len(names)}"
             authorize(con)
             con.execute(
-                f"ATTACH 'ducklake:{root}{layout.version_metadata(version)}' AS {name}"
+                f"ATTACH 'ducklake:{catalog}' AS {name}"
                 f" (DATA_PATH '{data}', OVERRIDE_DATA_PATH true, READ_ONLY)"
             )
             try:
@@ -295,6 +288,8 @@ def earlier_versions(con) -> list[str]:
                 con.execute(f"DETACH {name}")
                 continue
             names.append(name)
+            if len(names) == EARLIER_VERSIONS:
+                break
     except Exception as error:  # noqa: BLE001 前のバージョンが読めなくても、取り直しで続ける
         logger.warning(f"  前のバージョンを読めない: {error}")
     logger.info(f"  前のバージョン: {len(names)} 個")

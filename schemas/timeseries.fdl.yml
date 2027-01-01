@@ -1,0 +1,3 @@
+$schema: https://fdl.queria.io/schemas/schema/v1.json
+schema: timeseries
+title: 時系列統計
